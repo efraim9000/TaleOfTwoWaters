@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Builds against the DLLs in YOUR Subnautica install (nothing from the games is in this repo).
+    Copy GamePaths.props.example (repo root) to GamePaths.props and set SNGameDir / BZGameDir.
+  -->
+  <Import Project="..\..\GamePaths.props" Condition="Exists('..\..\GamePaths.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>TaleOfTwoWaters</AssemblyName>
+    <RootNamespace>TaleOfTwoWaters</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SNManaged>$(SNGameDir)\Subnautica_Data\Managed</SNManaged>
+    <BepInExCore>$(SNGameDir)\BepInEx\core</BepInExCore>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(SNGameDir)\BepInEx\plugins\Nautilus\Nautilus.dll')">
+    <DefineConstants>$(DefineConstants);HAS_NAUTILUS</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="CheckGamePaths" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(SNGameDir)' == ''" Text="SNGameDir is not set. Copy GamePaths.props.example to GamePaths.props and edit it." />
+    <Error Condition="!Exists('$(BepInExCore)\BepInEx.dll')" Text="BepInEx not found in $(SNGameDir). Install the BepInEx pack for Subnautica and run the game once." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(SNManaged)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(SNManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule" Condition="Exists('$(SNManaged)\UnityEngine.InputLegacyModule.dll')"><HintPath>$(SNManaged)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(SNManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(SNManaged)\UnityEngine.JSONSerializeModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(SNManaged)\UnityEngine.ScreenCaptureModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Game assemblies, for names verified in docs/FACTS.md. Never copied into the output. -->
+    <Reference Include="Newtonsoft.Json"><HintPath>$(SNManaged)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(SNManaged)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Addressables"><HintPath>$(SNManaged)\Unity.Addressables.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.ResourceManager"><HintPath>$(SNManaged)\Unity.ResourceManager.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(SNManaged)\Assembly-CSharp-firstpass.dll</HintPath><Private>false</Private></Reference>
+    <!-- Snowfox (Systems/Snowfox): bundles, animator, FMOD; Nautilus is a soft dependency (only touched when installed). -->
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(SNManaged)\UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(SNManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(SNManaged)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="FMODUnity"><HintPath>$(SNManaged)\FMODUnity.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Nautilus" Condition="Exists('$(SNGameDir)\BepInEx\plugins\Nautilus\Nautilus.dll')"><HintPath>$(SNGameDir)\BepInEx\plugins\Nautilus\Nautilus.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="DeployToGames" AfterTargets="Build" Condition="'$(SNGameDir)' != '' And '$(SkipDeploy)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SNGameDir)\BepInEx\plugins\TaleOfTwoWaters" />
+    <!-- Same DLL in Below Zero = probe-only mode, used to read BZ batch coordinates. -->
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BZGameDir)\BepInEx\plugins\TaleOfTwoWaters"
+          Condition="'$(BZGameDir)' != '' And Exists('$(BZGameDir)\BepInEx')" />
+    <Message Importance="high" Text="Deployed TaleOfTwoWaters.dll to BepInEx/plugins/TaleOfTwoWaters" />
+  </Target>
+
+</Project>

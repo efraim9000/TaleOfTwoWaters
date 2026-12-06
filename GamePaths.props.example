@@ -1,0 +1,9 @@
+<Project>
+  <!-- Copy to GamePaths.props (git-ignored) and point at your installs. -->
+  <PropertyGroup>
+    <!-- Base game: required -->
+    <SNGameDir>C:\Program Files (x86)\Steam\steamapps\common\Subnautica</SNGameDir>
+    <!-- Content source: optional here (only used to also deploy the probe-only DLL) -->
+    <BZGameDir>C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero</BZGameDir>
+  </PropertyGroup>
+</Project>

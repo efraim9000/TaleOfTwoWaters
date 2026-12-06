@@ -1,0 +1,20 @@
+# Build
+bin/
+obj/
+*.user
+GamePaths.props
+
+# NEVER commit game data or decompiled game code
+decomp/
+reports/
+overlay/
+*.optoctrees
+*.unity3d
+*.assets
+*.resS
+**/StreamingAssets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
