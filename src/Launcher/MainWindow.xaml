@@ -105,6 +105,7 @@
                                             <StackPanel DockPanel.Dock="Right" Width="220" VerticalAlignment="Center">
                                                 <CheckBox IsChecked="{Binding BoolValue, Mode=TwoWay}" Visibility="{Binding BoolVisibility}" Click="ConfigEdited"/>
                                                 <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TextVisibility}" TextChanged="ConfigEdited"/>
+                                                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Value, Mode=TwoWay}" Visibility="{Binding ChoiceVisibility}" SelectionChanged="ConfigEdited"/>
                                             </StackPanel>
                                             <StackPanel>
                                                 <TextBlock>
