@@ -21,3 +21,7 @@ __pycache__/
 
 # Release output (tools/make_release.py)
 dist/
+
+# Never commit built or downloaded binaries (releases carry them)
+*.exe
+*.zip
