@@ -24,8 +24,12 @@ public sealed class ConfigRow
     public string DefaultText => $"Default: {E.Default}" + (E.Acceptable != null ? $"   ·   Allowed: {E.Acceptable}" : "");
     public bool BoolValue { get => E.BoolValue; set { E.BoolValue = value; E.Changed = true; } }
     public string Value { get => E.Value; set { E.Value = value; E.Changed = true; } }
+    /// <summary>Allowed values for list-type settings ("# Acceptable values: A, B"), else null. Ranges stay text.</summary>
+    public List<string>? Choices => !E.IsBool && E.Acceptable != null && !E.Acceptable.Contains(" to ")
+        ? E.Acceptable.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList() : null;
     public Visibility BoolVisibility => E.IsBool ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility TextVisibility => E.IsBool ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility ChoiceVisibility => Choices != null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility TextVisibility => E.IsBool || Choices != null ? Visibility.Collapsed : Visibility.Visible;
 }
 
 public partial class MainWindow : Window
@@ -148,8 +152,22 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ play / update / build
 
+    private bool DataBuilt()
+    {
+        try
+        {
+            var p = Pipeline.LoadPipeline();
+            return p != null && PathsValid && new Pipeline(_s, _log).Pending(p, Pipeline.LoadState()).Count == 0;
+        }
+        catch { return false; }
+    }
+
     private void Play_Click(object sender, RoutedEventArgs e)
     {
+        if (!DataBuilt() && MessageBox.Show(this,
+                "The mod data hasn't been built yet, so the Below Zero half of the world will be missing.\n\n" +
+                "Press 'Build mod data' first (about 5 minutes). Start the game anyway?",
+                "Tale of Two Waters", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         var dir = _s.SubnauticaDir!;
         if (GameLocator.IsSteamInstall(dir))
             Process.Start(new ProcessStartInfo($"steam://rungameid/{GameLocator.SubnauticaSteamId}") { UseShellExecute = true });

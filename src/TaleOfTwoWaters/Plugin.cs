@@ -33,7 +33,7 @@ namespace TaleOfTwoWaters
     {
         public const string Guid = "taleoftwowaters.core";
         public const string Name = "Tale of Two Waters";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ManualLogSource Log;
         internal static string PluginDir;
@@ -43,6 +43,8 @@ namespace TaleOfTwoWaters
         internal static ConfigEntry<string> BelowZeroPath;
         internal static ConfigEntry<string> OverlayDir;
         internal static ConfigEntry<bool> ExpandedWorld;
+        /// <summary>ExpandedWorld is on and its data is present (set in Awake).</summary>
+        internal static bool WorldOn;
         internal static ConfigEntry<float> AutoTestTimeout;
         internal static ConfigEntry<BzPaletteMode> BzPaletteSetting;
         internal static ConfigEntry<bool> BzWaterBiomes;
@@ -69,6 +71,7 @@ namespace TaleOfTwoWaters
             PluginDir = Path.GetDirectoryName(Info.Location);
             Host = DetectHost();
             BindConfig();
+            MigrateConfig();
             Log.LogInfo($"{Name} {Version} on {Host} (Unity {Application.unityVersion})");
 
             var harmony = new Harmony(Guid);
@@ -91,9 +94,15 @@ namespace TaleOfTwoWaters
             IoTrace.Init(TraceIo.Value, TraceLimit.Value, installs.HostStreamingAssets);
             OctreeRedirect.Init(installs.BelowZeroFound ? Mode.Value : RedirectMode.Off, installs, ResolveOverlayDir(),
                 ExpandedWorld.Value ? ResolveDir(WorldDir.Value) : null);
+            // The expanded world (and everything that builds on it) runs only when its data exists: a player who presses
+            // Play before the launcher's 'Build mod data' gets the vanilla world instead of BZ systems without their files.
+            WorldOn = ExpandedWorld.Value && OctreeRedirect.MirrorActive;
+            if (ExpandedWorld.Value && !WorldOn)
+                Log.LogWarning("Tale of Two Waters: the mod data is not built (or incomplete), so the Below Zero world is off this session. " +
+                               "Open the launcher and press 'Build mod data'.");
             FileIoPatches.Apply(harmony);
             ExtraPathPatches.Apply(harmony, ExtraPatchTargets.Value);
-            if (ExpandedWorld.Value && BzPaletteSetting.Value != BzPaletteMode.Off)
+            if (WorldOn && BzPaletteSetting.Value != BzPaletteMode.Off)
             {
                 RegionPalette.Apply(harmony);
                 if (BzPaletteSetting.Value == BzPaletteMode.BelowZero) BzGrassLayers.Apply(harmony, Config); // [World] BzGrassLayers
@@ -109,7 +118,7 @@ namespace TaleOfTwoWaters
                     Log.LogInfo($"RegionPalette: published fallback palette (host {host.Length} slots)");
                 };
             }
-            if (ExpandedWorld.Value && BzWaterBiomes.Value && installs.BelowZeroFound)
+            if (WorldOn && BzWaterBiomes.Value && installs.BelowZeroFound)
             {
                 string[] bzBiomes = new string[0];
                 try
@@ -121,15 +130,15 @@ namespace TaleOfTwoWaters
                 BzWater.Apply(harmony, Path.Combine(PluginDir, "data", "bz_atmosphere", "bz_water_biomes.json"), bzBiomes,
                     TransitionData("transition_water.json"));
             }
-            if (ExpandedWorld.Value && BzPrefabs.Value && installs.BelowZeroFound)
+            if (WorldOn && BzPrefabs.Value && installs.BelowZeroFound)
                 { BzAddressables.Apply(harmony, installs); SafetyPatches.Apply(harmony); }
-            if (ExpandedWorld.Value && BzLootSetting.Value && installs.BelowZeroFound)
+            if (WorldOn && BzLootSetting.Value && installs.BelowZeroFound)
                 BzLoot.Apply(harmony, Path.Combine(PluginDir, "data", "bz_loot", "bz_loot.json"), TransitionData("transition_loot.json"));
-            if (ExpandedWorld.Value)
+            if (WorldOn)
                 EcoRegionGrid.Apply(harmony, Config, -2048f + 260 * 32f); // world grid z: 260 trees x 32 blocks (build_world_grid.py)
-            if (ExpandedWorld.Value && StartAreaSetting.Value == StartArea.BelowZero)
+            if (WorldOn && StartAreaSetting.Value == StartArea.BelowZero)
                 StartLocation.Apply(harmony);
-            if (ExpandedWorld.Value && BzPrefabs.Value && BzScenesSetting.Value && installs.BelowZeroFound)
+            if (WorldOn && BzPrefabs.Value && BzScenesSetting.Value && installs.BelowZeroFound)
                 BzScenes.Apply();
             if (Config.Bind("World", "FarVisibility", true, "Long view distance: main camera far plane and LOD cull distance of BZ scenery (tuning in [FarVisibility]).").Value)
                 FarVisibility.Apply(Config);
@@ -140,7 +149,7 @@ namespace TaleOfTwoWaters
             }
             if (Config.Bind("Systems", "BzIndoors", true, "Shelter detection for BZ weather (BZ weather-free volumes, interiors, caves). Tuning in [BzIndoors].").Value)
                 BzIndoors.Apply(Config);
-            if (ExpandedWorld.Value && BzPrefabs.Value && Config.Bind("Systems", "BzLadders", true, "Below Zero timeline ladders/cinematics (no more getting stuck). Tuning in [BzLadders].").Value)
+            if (WorldOn && BzPrefabs.Value && Config.Bind("Systems", "BzLadders", true, "Below Zero timeline ladders/cinematics (no more getting stuck). Tuning in [BzLadders].").Value)
                 BzLadders.Apply(harmony, Config);
             if (BzWeatherSetting.Value || BzSkySetting.Value)
                 BzWeather.Apply(harmony, Config, Path.Combine(PluginDir, "data", "bz_weather", "bz_weather.json"),
@@ -153,9 +162,9 @@ namespace TaleOfTwoWaters
                 BzGrading.Apply(harmony, Config, Path.Combine(PluginDir, "data", "bz_grading", "bz_grading.json"));
             Snowfox.Apply(Config, installs); // [Systems] Snowfox; no Harmony patches
             BzAudio.Apply(harmony, Config, installs); // [Systems] BzAudio: BZ banks + BZ path fallback
-            if (ExpandedWorld.Value && BzPrefabs.Value && installs.BelowZeroFound)
+            if (WorldOn && BzPrefabs.Value && installs.BelowZeroFound)
                 BzCreatures.Apply(harmony, Config, Path.Combine(PluginDir, "data", "bz_creatures", "bz_creatures.json"));
-            if (ExpandedWorld.Value && BzPrefabs.Value && installs.BelowZeroFound)
+            if (WorldOn && BzPrefabs.Value && installs.BelowZeroFound)
             {
                 var bzItemsDir = Path.Combine(PluginDir, "data", "bz_items");
                 var bzItemsJson = Path.Combine(bzItemsDir, "bz_items.json");
@@ -187,6 +196,20 @@ namespace TaleOfTwoWaters
             return TransitionZoneSetting.Value && File.Exists(f) ? new[] { f } : new string[0];
         }
 
+        /// <summary>One-time fixes for config files written by older versions. BepInEx keeps saved values over new defaults,
+        /// so a changed default only reaches existing installs through here. [General] ConfigVersion records what ran.
+        ///  1 (0.1.1): ExpandedWorld default became true; 0.1.0 shipped false, so the mod did nearly nothing.</summary>
+        private void MigrateConfig()
+        {
+            const int Current = 1;
+            var version = Config.Bind("General", "ConfigVersion", 0, "Settings format version (managed by the mod; do not edit).");
+            if (version.Value >= Current) return;
+            if (version.Value < 1) ExpandedWorld.Value = true;
+            version.Value = Current;
+            Config.Save();
+            Log.LogInfo($"Config upgraded to version {Current} (ExpandedWorld on).");
+        }
+
         private void BindConfig()
         {
             Mode = Config.Bind("General", "Mode", RedirectMode.Off,
@@ -196,7 +219,7 @@ namespace TaleOfTwoWaters
                 "Subnautica: Below Zero install folder. Leave empty to auto-detect (sibling Steam folder, Steam libraries, Epic default).");
             OverlayDir = Config.Bind("General", "OverlayDir", "overlay",
                 "Folder built by tools/build_terrain_overlay.py. Relative paths are relative to this plugin's folder.");
-            ExpandedWorld = Config.Bind("World", "ExpandedWorld", false,
+            ExpandedWorld = Config.Bind("World", "ExpandedWorld", true,
                 "Serve the expanded world (bigger batch grid, Below Zero placed north) from WorldDir. " +
                 "Build it with tools/build_world_grid.py. NEW games only; off = vanilla world.");
             WorldDir = Config.Bind("World", "WorldDir", "world",
