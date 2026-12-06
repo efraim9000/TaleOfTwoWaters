@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tale of Two Waters launcher: finds both games, installs/updates the mod from GitHub Releases, builds the mod's
+    data from the player's own Below Zero install (embedded Python + local decompile), edits the mod config and
+    starts the game. References no game assemblies, so it builds anywhere (CI included).
+    Publish: dotnet publish src/Launcher -c Release   (single self-contained exe in bin/Release/net8.0-windows/win-x64/publish)
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TaleOfTwoWatersLauncher</AssemblyName>
+    <RootNamespace>TaleOfTwoWaters.Launcher</RootNamespace>
+    <Version>0.1.0</Version>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/banner.jpg" />
+    <Resource Include="Assets/logo.png" />
+    <Resource Include="Assets/app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ICSharpCode.Decompiler" Version="9.1.0.7988" />
+  </ItemGroup>
+</Project>

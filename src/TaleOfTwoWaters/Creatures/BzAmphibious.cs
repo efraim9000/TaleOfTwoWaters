@@ -408,7 +408,8 @@ namespace TaleOfTwoWaters
             {
                 UWE.Utils.SetIsKinematicAndUpdateInterpolation(_rb, true, false);
                 _frozenByUs = true;
-                Log("stasis on" + DescribeBelow());
+                // DescribeBelow raycasts and builds a string: only when the debug log will show it
+                if (BzCreatures.Debug != null && BzCreatures.Debug.Value) Log("stasis on" + DescribeBelow());
             }
             else if (!on && _frozenByUs)
             {

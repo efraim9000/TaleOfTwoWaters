@@ -103,3 +103,16 @@ Design doc first: protagonist handling, start options, tech tree merge, PDA/ency
 - All generated data goes under `BepInEx/plugins/TaleOfTwoWaters/` (`overlay/` for PoC, `data/` later).
 - Every output folder has a manifest: tool name and version, UTC timestamp, source paths, parameters, file counts, and (from R1 on) source hashes plus game build numbers.
 - The plugin reads manifests at startup and logs what it loaded. A mismatched or missing manifest turns off the matching feature.
+
+## Launcher build recipe (2026-12-06)
+The authoritative from-scratch run order is `tools/pipeline.json` (26 steps, verified from an empty workspace with the
+embeddable Python 3.12.8: output byte-identical to a hand-built plugin folder except timestamps/recorded paths). The
+launcher (`src/Launcher`) runs it on the player's machine: it decompiles only BZ's `Assembly-CSharp.dll` (needed by
+`extract_bz_crafttree.py` and `extract_bz_creatures.py`) into `workspace/decomp/bz`, runs each step with
+`python -X utf8 -u` and cwd = workspace, and reruns a step plus everything after it when the step's `version`, the
+games (fingerprint of both `Assembly-CSharp.dll` and Addressables catalogs) or a previous failure says so. When a
+tool's output format changes, bump that step's `version` in `pipeline.json`.
+
+The launcher writes only to `BepInEx/plugins/TaleOfTwoWaters/` and `BepInEx/config/`, with one opt-in exception: its
+Requirements panel installs Tobey's BepInEx Pack (into the game folder) and Nautilus (into `BepInEx/`) from their
+official GitHub releases when the player clicks Install and confirms.

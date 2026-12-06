@@ -45,6 +45,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # embedded Python (._pth) does not add the script folder
+
 from dotnet_types import type_names
 from identical_bundles import DIRECTIONS, aa_dir, match, _sha
 from t2w_common import die, find_data_dir, is_inside
@@ -186,6 +188,8 @@ def main() -> None:
     ap.add_argument("--direction", choices=DIRECTIONS, default="bz-to-sn")
     ap.add_argument("--out", type=Path, help="default reports/scripts_<src>_to_<dst>")
     ap.add_argument("--decomp", type=Path, default=Path("decomp"), help="ilspy -p output dirs <game>[_fp|_aa|_rm]")
+    ap.add_argument("--no-decomp", action="store_true",
+                    help="skip the source_identical hint (no decompiles needed; verdicts are unchanged)")
     ap.add_argument("--no-target-assets", action="store_true", help="use target bundles only for target hashes")
     ap.add_argument("--no-hash", action="store_true", help="skip SHA-256 when grouping identical bundles")
     ap.add_argument("--jobs", type=int)
@@ -236,7 +240,7 @@ def main() -> None:
             types = dst_types.get(asm)
             st = "missing" if types is None or cls not in types else "target-unseen"
         e["status"] = st
-        if st in ("target-unseen", "different") and a.decomp.is_dir():
+        if st in ("target-unseen", "different") and not a.no_decomp and a.decomp.is_dir():
             e["source_identical"] = source_identical(a.decomp, src_tag, dst_tag, asm, cls)
         classes[f"{asm}|{cls}"] = e
 

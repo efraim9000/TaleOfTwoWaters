@@ -99,6 +99,8 @@ internal static class Program
             ["classes"] = classes, ["types"] = Types, ["enums"] = Enums,
             ["unresolved"] = JsonSerializer.SerializeToNode(Unresolved),
         };
+        var outDir = Path.GetDirectoryName(Path.GetFullPath(args[1]));
+        if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
         File.WriteAllText(args[1], root.ToJsonString(new JsonSerializerOptions { WriteIndented = false }));
         Console.WriteLine($"{count} script classes, {Types.Count} serializable types, {Enums.Count} enums, " +
                           $"{Unresolved.Count} unresolved type refs -> {args[1]}");

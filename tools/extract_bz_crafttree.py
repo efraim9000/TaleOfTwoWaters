@@ -240,6 +240,8 @@ def main() -> None:
     ap.add_argument("--bz", required=True, type=Path)
     ap.add_argument("--decomp", type=Path, default=Path("decomp/bz"), help="ilspycmd -p output of BZ's Assembly-CSharp.dll")
     ap.add_argument("--out", type=Path, help="output folder; default <SN>/" + str(PLUGIN_REL / "data/bz_items"))
+    ap.add_argument("--converted", type=Path,
+                    help="convert_bz_bundles.py output folder (default <SN>/" + str(PLUGIN_REL / "data/bz_aa") + ")")
     ap.add_argument("--report", type=Path, default=Path("reports/bz_crafttree"))
     ap.add_argument("--layouts", type=Path, default=Path("reports/layouts/bz.json"))
     ap.add_argument("--index", type=Path, default=Path("reports/bz_convert/index_bz.json"))
@@ -359,7 +361,7 @@ def main() -> None:
     groups = parse_groups(cd_text)
     group_out, buildables = [], []
     bz_prefabs = read_prefabs_db(bz_data / "StreamingAssets" / "SNUnmanagedData" / "prefabs.db")
-    bundles = Bundles(a.sn / PLUGIN_REL / "data" / "bz_aa")
+    bundles = Bundles(a.converted or (a.sn / PLUGIN_REL / "data" / "bz_aa"))
     for g in groups:
         if g["group"] not in bz_groups_enum or g["category"] not in bz_cats_enum:
             die(f"TechGroup.{g['group']} / TechCategory.{g['category']} not in BZ's DLL (stale decompile?)")

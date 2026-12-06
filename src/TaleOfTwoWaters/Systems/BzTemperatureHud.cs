@@ -330,14 +330,25 @@ namespace TaleOfTwoWaters
             return (Func<T>)Delegate.CreateDelegate(typeof(Func<T>), target, m);
         }
 
+        // SetProp/GetProp run every frame while the oxygen bar is swapped or the BZ background is shown: cache the lookups.
+        private static readonly Dictionary<(Type, string), PropertyInfo> _propCache = new Dictionary<(Type, string), PropertyInfo>();
+
+        private static PropertyInfo Prop(object target, string name)
+        {
+            if (target == null) return null;
+            var key = (target.GetType(), name);
+            if (!_propCache.TryGetValue(key, out var p))
+                _propCache[key] = p = key.Item1.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            return p;
+        }
+
         private static void SetProp(object target, string name, object value)
         {
-            var p = target?.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            var p = Prop(target, name);
             if (p != null && p.CanWrite) p.SetValue(target, value, null);
         }
 
-        private static object GetProp(object target, string name) =>
-            target?.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)?.GetValue(target, null);
+        private static object GetProp(object target, string name) => Prop(target, name)?.GetValue(target, null);
 
         private static Component Comp(Transform root, string path, Type type)
         {
@@ -392,9 +403,22 @@ namespace TaleOfTwoWaters
             }
         }
 
+        private static Type _scaleDirtyType;
+        private static MethodInfo _scaleDirty;
+
         private static void MarkTextScaleDirty(Component text)
         {
-            try { text?.GetType().GetMethod("SetScaleDirty", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null)?.Invoke(text, null); }
+            try
+            {
+                if (text == null) return;
+                var t = text.GetType();
+                if (t != _scaleDirtyType)
+                {
+                    _scaleDirty = t.GetMethod("SetScaleDirty", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+                    _scaleDirtyType = t;
+                }
+                _scaleDirty?.Invoke(text, null);
+            }
             catch { }
         }
 

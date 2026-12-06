@@ -419,7 +419,7 @@ Format facts only, all checked offline against both games' shipped data; nothing
   - `BatchOctrees.LoadOctrees` checks `File.Exists`, then reads version >= 4 and trees in `Int3.Range` order, and logs any exception.
   - In-game ground hits matched the decoded seabed within 0.6 m at three band points (2026-12-06).
 - **BZ deep filler.** BZ octrees hold solid from block y 0 to 640 (-3040 to -2400 m) under an air gap, below the generated band's Y_FLOOR (-1920 m).
-- **Run order.** build_world_grid.py, then shift_world_entities.py, then extract_bz_loot.py, then bz_variants.py, then build_transition_zone.py. Re-running any earlier step overwrites band files and requires a rerun of this tool. It applies `data/bz_aa/variants.json` to the BZ cell files it merges, so bz_variants.py does not need to run again.
+- **Run order.** (Superseded by `tools/pipeline.json`, see PIPELINE_SPEC.) build_world_grid.py, then shift_world_entities.py, then extract_bz_loot.py, then bz_variants.py, then build_transition_zone.py. Re-running any earlier step overwrites band files and requires a rerun of this tool. It applies `data/bz_aa/variants.json` to the BZ cell files it merges, so bz_variants.py does not need to run again.
 - **In game: not tested yet.**
 
 ## FMOD banks and event lookup (2026-12-06, decomp/sn, decomp/sn_fp, decomp/sn_fmod = FMODUnity.dll; `tools/fmod_banks.py`, `Systems/BzAudio*.cs`)
