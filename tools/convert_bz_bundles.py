@@ -750,17 +750,32 @@ def _init_worker(plan):
 
 
 def _removals(path: str):
-    """(node key, path id) of MonoBehaviours that will be removed."""
-    out = []
+    """(node key, path id) of MonoBehaviours that will be removed, and of MonoScripts convert_file will remove.
+
+    The MonoScript list mirrors convert_file (status strip/subst/unknown-stripped and not used by a remaining
+    MonoBehaviour of the same file). Knowing all of them up front makes PPtrs from other bundles to those MonoScripts
+    null in every bundle; before, each worker process only knew the MonoScripts of the bundles it had converted so
+    far, so the output depended on scheduling."""
+    out, scripts = [], []
     for name, d in read_serialized_nodes(Path(path)):
         s = SFileRW(d, name)
         smap = script_map(s, _PLAN.index)
         me = node_key(name)
         acts = {ti: _PLAN.action(s, smap, ti) for ti in smap}
+        stripped = set()
         for o in s.objects:
             if acts.get(o.type_index) == "strip":
                 out.append((me, o.path_id))
-    return out
+                stripped.add(o.path_id)
+        remaining_types = {o.type_index for o in s.objects if o.path_id not in stripped}
+        used_scripts = {s.script_types[s.types[i].script_index] for i in remaining_types
+                        if s.types[i].class_id == C_MONOBEHAVIOUR and s.types[i].script_index >= 0}
+        for pid, k in local_monoscripts(s).items():
+            stt = _PLAN.status(k)
+            strip = stt in ("strip", "subst") or (stt == "unknown" and _PLAN.strip_unknown)
+            if strip and (0, pid) not in used_scripts:
+                scripts.append((me, pid))
+    return out, scripts
 
 
 def _typer(src):
@@ -781,13 +796,14 @@ def convert_file(s: SFileRW, me: str, plan: Plan, st: Counter, info: dict, typer
     smap = script_map(s, plan.index)
     acts = {ti: plan.action(s, smap, ti) for ti in smap}
     removed = plan.removed
+    removed_scripts = getattr(plan, "removed_scripts", set())
     conv = Converter(plan.bz_lay, plan.sn_lay)
 
     def remap(r: Ref) -> Ref:
         if r.fid == 0 and r.pid == 0:
             return r
         tgt = me if r.fid == 0 else (node_key(s.externals[r.fid - 1].path) if 0 < r.fid <= len(s.externals) else None)
-        if tgt is not None and (tgt, r.pid) in removed:
+        if tgt is not None and ((tgt, r.pid) in removed or (tgt, r.pid) in removed_scripts):
             st["refs_nulled"] += 1
             return Ref(0, 0)
         return r
@@ -1063,8 +1079,10 @@ def run_convert(a, report):
     print(f"selected {len(sel)} bundles ({len(extra)} only for MonoScript hashes)", file=sys.stderr)
     order = sorted(sel)
     with ProcessPoolExecutor(a.jobs, initializer=_init_worker, initargs=(plan,)) as ex:
-        for rem in ex.map(_removals, [str(bz_aa / n) for n in order], chunksize=8):
+        plan.removed_scripts = set()
+        for rem, scripts in ex.map(_removals, [str(bz_aa / n) for n in order], chunksize=8):
             plan.removed.update(rem)
+            plan.removed_scripts.update(scripts)
     print(f"{len(plan.removed)} MonoBehaviours of classes missing in SN will be removed", file=sys.stderr)
     bdir = out / "bundles"
     bdir.mkdir(parents=True, exist_ok=True)

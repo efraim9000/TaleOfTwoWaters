@@ -440,7 +440,8 @@ namespace TaleOfTwoWaters.BzAudioParts
                 {
                     int rest = (int)(want - done);
                     if (r.Buffer.Length < rest) r.Buffer = new byte[Math.Max(rest, 65536)];
-                    r.File.Position = r.Pos + done;
+                    long at = r.Pos + done;
+                    if (r.File.Position != at) r.File.Position = at; // a no-op seek can drop FileStream's read buffer on sequential reads
                     int got = 0;
                     while (got < rest)
                     {

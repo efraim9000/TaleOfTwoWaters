@@ -229,7 +229,7 @@ namespace TaleOfTwoWaters
             AutoTestTimeout = Config.Bind("Diagnostics", "AutoTestTimeout", 900f,
                 "Seconds before an unattended test (tools/run_autotest.py) gives up.");
             AutoTestQuit = Config.Bind("Diagnostics", "AutoTestQuit", true, "Quit the game when an unattended test ends.");
-            TraceIo = Config.Bind("Diagnostics", "TraceIo", true,
+            TraceIo = Config.Bind("Diagnostics", "TraceIo", false,
                 "Log every distinct file the game opens under StreamingAssets (up to TraceLimit).");
             TraceLimit = Config.Bind("Diagnostics", "TraceLimit", 400, "Max distinct paths to log per session.");
             ExtraPatchTargets = Config.Bind("Diagnostics", "ExtraPatchTargets", "SNUtils:InsideUnmanaged",
@@ -237,7 +237,7 @@ namespace TaleOfTwoWaters
                 "redirect. Fallback in case terrain is not read through FileStream. Verify names against the decompiled game.");
             ProbeKey = Config.Bind("Keys", "Probe", new KeyboardShortcut(KeyCode.F9),
                 "Log player position, batch coordinates and a world-streamer dump.");
-            WarpKey = Config.Bind("Keys", "WarpToOverlay", new KeyboardShortcut(KeyCode.F10),
+            WarpKey = Config.Bind("Keys", "WarpToOverlay", KeyboardShortcut.Empty,
                 "Teleport to the center of the overlay (reads overlay/warp_target.txt).");
             WarpHeightOffset = Config.Bind("Keys", "WarpHeightOffset", 0f,
                 "Meters added to the warp target's Y, in case the batch center is inside rock.");

@@ -72,6 +72,7 @@ namespace TaleOfTwoWaters
         private static string _loadError = "";
         private static FieldInfo _bzAudioReady, _weatherCur;
         private static MethodInfo _snMusicVolume;
+        private static Func<float> _snMusicVolumeFn; // delegate of _snMusicVolume: read every frame while a track plays
 
         // music state (BZ MusicManager semantics)
         private static St _st = St.Silent;
@@ -132,7 +133,7 @@ namespace TaleOfTwoWaters
                 "(outside SN's music VCA). Turn off if BZ music is routed to SN's music bus.");
             _pauseInMenu = cfg.Bind("BzMusic", "PauseInMenu", true,
                 "Pause BZ music while the in-game menu is open or the game says music should pause (SN pauses its own music bus there).");
-            _log = cfg.Bind("BzMusic", "LogTracks", true, "Log playlist changes and track starts.");
+            _log = cfg.Bind("BzMusic", "LogTracks", false, "Log playlist changes and track starts.");
             if (!Enabled.Value) { Plugin.Log.LogInfo("BzMusic: off ([Systems] BzMusic)"); return; }
             if (BzAudio.Enabled == null || !BzAudio.Enabled.Value) Plugin.Log.LogWarning("BzMusic: [Systems] BzAudio is off; BZ event paths will not resolve");
 
@@ -144,6 +145,7 @@ namespace TaleOfTwoWaters
             var ss = AccessTools.TypeByName("SoundSystem");
             _snMusicVolume = ss != null ? AccessTools.Method(ss, "GetMusicVolume") : null;
             if (_snMusicVolume == null) Plugin.Log.LogWarning("BzMusic: SoundSystem.GetMusicVolume not found; BZ music ignores SN's music volume");
+            else try { _snMusicVolumeFn = (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), _snMusicVolume); } catch { _snMusicVolumeFn = null; }
 
             if (_muteSn.Value)
             {
@@ -318,8 +320,8 @@ namespace TaleOfTwoWaters
             {
                 _track.setPaused(_paused);
                 float snVol = 1f;
-                if (_followSnMusicVolume.Value && _snMusicVolume != null)
-                    try { snVol = (float)_snMusicVolume.Invoke(null, null); } catch { _snMusicVolume = null; }
+                if (_followSnMusicVolume.Value && _snMusicVolumeFn != null)
+                    try { snVol = _snMusicVolumeFn(); } catch { _snMusicVolumeFn = null; }
                 _track.setVolume(_musicVolume.Value * snVol * _blend);
                 if (_trackHasFilter)
                     _track.setParameterByName("music_filter_type", player.IsInsideWalkable() ? 2f : !player.IsUnderwater() ? 1f : 0f);

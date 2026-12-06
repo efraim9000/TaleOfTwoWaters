@@ -462,14 +462,14 @@ namespace TaleOfTwoWaters
             return (c.ClosestPoint(pos) - pos).sqrMagnitude < 1e-4f;
         }
 
-        private static readonly Dictionary<string, FieldInfo> FieldCache = new Dictionary<string, FieldInfo>();
+        private static readonly Dictionary<(Type, string), FieldInfo> FieldCache = new Dictionary<(Type, string), FieldInfo>();
 
         private static float ReadFloat(Component c, string field, float fallback)
         {
             try
             {
-                var key = c.GetType().FullName + "." + field;
-                if (!FieldCache.TryGetValue(key, out var f)) FieldCache[key] = f = AccessTools.Field(c.GetType(), field);
+                var key = (c.GetType(), field); // no per-call string concat (called 4x/s per foreign heat source)
+                if (!FieldCache.TryGetValue(key, out var f)) FieldCache[key] = f = AccessTools.Field(key.Item1, field);
                 return f != null && f.FieldType == typeof(float) ? (float)f.GetValue(c) : fallback;
             }
             catch { return fallback; }

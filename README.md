@@ -6,7 +6,16 @@ One ocean, two games. A Subnautica mod that brings Below Zero's Sector Zero into
 
 > Status: **pre-alpha / proof of concept.** Currently it tests whether Below Zero terrain can stream inside Subnautica. Not playable yet.
 
-## Quick start (testers)
+## Install (players)
+1. Install the [BepInEx pack for Subnautica](https://github.com/toebeann/BepInEx.Subnautica/releases) and [Nautilus](https://github.com/SubnauticaModding/Nautilus/releases).
+2. Download `TaleOfTwoWatersLauncher.exe` from the [latest release](https://github.com/efraim9000/TaleOfTwoWaters/releases) and run it.
+3. The launcher finds both games (Steam or Epic; set the folders by hand in *Game folders* if needed), installs the mod, then **Build mod data** creates the Below Zero content from your own install (first time: a while, about 3 GB).
+4. Press **Play**. The launcher checks GitHub for mod and launcher updates and has a *Mod settings* tab for the mod's options.
+
+## Releasing (maintainers)
+`python tools/make_release.py --notes notes.md` builds the mod and the launcher, packages them and creates a **draft** GitHub release (review it, then publish). Bump `Plugin.Version` and the launcher's `<Version>` together. The launcher is in `src/Launcher`; the data build recipe it runs is `tools/pipeline.json`.
+
+## Quick start (developers)
 1. Install the BepInEx pack for Subnautica (and optionally for Below Zero).
 2. `cp GamePaths.props.example GamePaths.props`, edit the paths.
 3. `dotnet build src/TaleOfTwoWaters -c Release`

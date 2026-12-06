@@ -1,0 +1,128 @@
+<Window x:Class="TaleOfTwoWaters.Launcher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tale of Two Waters" Width="960" Height="760" MinWidth="800" MinHeight="620"
+        Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen" Icon="Assets/app.ico">
+    <DockPanel Margin="12">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12" Height="230">
+            <Border CornerRadius="6" ClipToBounds="True">
+                <Border.Background>
+                    <ImageBrush ImageSource="Assets/banner.jpg" Stretch="UniformToFill" AlignmentY="Center"/>
+                </Border.Background>
+            </Border>
+            <Border VerticalAlignment="Bottom" Background="#AA0B1A24" CornerRadius="0,0,6,6" Padding="10,4">
+                <TextBlock x:Name="SubTitle" Text="Subnautica + Below Zero, one ocean" Foreground="{StaticResource Text}"/>
+            </Border>
+        </Grid>
+
+        <TabControl Background="{StaticResource Panel}" BorderThickness="0">
+            <!-- PLAY -->
+            <TabItem Header="Play">
+                <DockPanel Margin="12" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top">
+                        <ItemsControl x:Name="StatusList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Text="{Binding Icon}" Width="22" Foreground="{Binding Color}" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Label}" Width="190"/>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="560"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Requirements" FontWeight="Bold" Margin="0,10,0,2"/>
+                        <ItemsControl x:Name="DepList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Text="{Binding Icon}" Width="22" Foreground="{Binding Color}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" Width="90" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Description}" Width="330" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                        <Button Content="{Binding InstallLabel}" Tag="{Binding}" Click="InstallDep_Click" Padding="10,2" IsEnabled="{Binding CanInstall}"/>
+                                        <Button Content="Open page" Tag="{Binding}" Click="DepPage_Click" Padding="10,2"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
+                            <Button x:Name="PlayButton" Content="▶  Play" FontSize="16" FontWeight="Bold" Background="#1B7F95" Click="Play_Click"/>
+                            <Button x:Name="UpdateButton" Content="Check for updates" Click="Update_Click"/>
+                            <Button x:Name="BuildButton" Content="Build mod data" Click="Build_Click"/>
+                            <Button x:Name="CancelButton" Content="Cancel" IsEnabled="False" Click="Cancel_Click"/>
+                        </StackPanel>
+                        <ProgressBar x:Name="Busy" Height="4" IsIndeterminate="False" Margin="0,0,0,8" Background="#0E2230" Foreground="{StaticResource Accent}" BorderThickness="0"/>
+                    </StackPanel>
+                    <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas" FontSize="12" Background="#081520" Foreground="#BFD6E2" BorderThickness="0" Padding="6"/>
+                </DockPanel>
+            </TabItem>
+
+            <!-- GAME FOLDERS -->
+            <TabItem Header="Game folders">
+                <StackPanel Margin="12">
+                    <TextBlock Text="Where your games are installed. Both must be the Steam or Epic version." Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Subnautica" FontWeight="Bold"/>
+                    <DockPanel Margin="0,4,0,2">
+                        <Button DockPanel.Dock="Right" Content="Browse…" Click="BrowseSn_Click" Margin="8,0,0,0"/>
+                        <TextBox x:Name="SnPath" Padding="4" LostFocus="Paths_Changed"/>
+                    </DockPanel>
+                    <TextBlock x:Name="SnPathState" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Subnautica: Below Zero" FontWeight="Bold"/>
+                    <DockPanel Margin="0,4,0,2">
+                        <Button DockPanel.Dock="Right" Content="Browse…" Click="BrowseBz_Click" Margin="8,0,0,0"/>
+                        <TextBox x:Name="BzPath" Padding="4" LostFocus="Paths_Changed"/>
+                    </DockPanel>
+                    <TextBlock x:Name="BzPathState" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Detect automatically" Click="Detect_Click"/>
+                        <Button Content="Open mod folder" Click="OpenPlugin_Click"/>
+                        <Button Content="Open launcher data folder" Click="OpenAppData_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Updates" FontWeight="Bold" Margin="0,24,0,4"/>
+                    <CheckBox x:Name="CheckOnStart" Content="Check for updates when the launcher starts" Click="Options_Changed"/>
+                    <CheckBox x:Name="Prereleases" Content="Include test (pre-release) versions" Click="Options_Changed" Margin="0,4,0,0"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- MOD SETTINGS -->
+            <TabItem Header="Mod settings">
+                <DockPanel Margin="12">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="Reload" Click="ReloadConfig_Click"/>
+                            <Button Content="Save" Background="#1B7F95" Click="SaveConfig_Click" Margin="0"/>
+                        </StackPanel>
+                        <TextBox x:Name="ConfigFilter" Padding="4" Margin="0,0,12,0" TextChanged="ConfigFilter_Changed" ToolTip="Filter settings"/>
+                    </DockPanel>
+                    <TextBlock x:Name="ConfigState" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="ConfigList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#0E2230" Margin="0,0,0,4" Padding="8" CornerRadius="3">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Width="220" VerticalAlignment="Center">
+                                                <CheckBox IsChecked="{Binding BoolValue, Mode=TwoWay}" Visibility="{Binding BoolVisibility}" Click="ConfigEdited"/>
+                                                <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TextVisibility}" TextChanged="ConfigEdited"/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock>
+                                                    <Run Text="{Binding Section, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
+                                                    <Run Text=" › "/>
+                                                    <Run Text="{Binding Key, Mode=OneWay}" FontWeight="Bold"/>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Description}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,12,0"/>
+                                                <TextBlock Text="{Binding DefaultText}" Foreground="#5F7D8E" FontSize="11"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

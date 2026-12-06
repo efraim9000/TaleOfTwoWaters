@@ -33,6 +33,9 @@ import struct
 from datetime import datetime, timezone
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # embedded Python (._pth) does not add the script folder
+
 from t2w_common import BATCH_FILE_RE, die, find_data_dir, find_octree_dir, is_inside
 
 TREES_PER_BATCH = 5

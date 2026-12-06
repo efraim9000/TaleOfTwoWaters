@@ -46,6 +46,7 @@ namespace TaleOfTwoWaters.SnowfoxParts
         private GameObject _lights, _powerDownCollider;
         private readonly HashSet<Collider> _own = new HashSet<Collider>();
         private readonly RaycastHit[] _hits = new RaycastHit[16];
+        private float[] _dists = new float[0]; // per hover point, reused every physics step
         private readonly SnowfoxSounds.Loop _engine = new SnowfoxSounds.Loop();
 
         private Power _power = Power.Idle;
@@ -468,7 +469,8 @@ namespace TaleOfTwoWaters.SnowfoxParts
             float rayLen = jump ? Mathf.Lerp(hd, hd / 2f, _jumpFuel / jumpForce) : (Piloting ? hd : hd / BzEmptyVehicleHeight);
             bool allHit = _points.Length > 0;
             float minDist = float.MaxValue;
-            var dists = new float[_points.Length];
+            if (_dists.Length != _points.Length) _dists = new float[_points.Length];
+            var dists = _dists;
             for (int i = 0; i < _points.Length; i++)
             {
                 if (!CastDown(_points[i].position, rayLen, out dists[i], out _)) { allHit = false; break; }

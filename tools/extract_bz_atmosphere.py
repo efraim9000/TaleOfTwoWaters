@@ -518,13 +518,15 @@ def main() -> int:
     ap.add_argument("--bz-catalog", type=Path, default=Path("reports/bz_catalog/bz_catalog.json"),
                     help="decoded BZ catalog from tools/decode_bz_catalog.py")
     ap.add_argument("--no-hash", action="store_true", help="skip sha256 of the (large) scene bundles")
+    ap.add_argument("--deploy", type=Path, default=None,
+                    help="also write bz_water_biomes.json into this folder (<plugin>/data/bz_atmosphere)")
     a = ap.parse_args()
 
     t0 = time.time()
     sn_data, bz_data = find_data_dir(a.sn), find_data_dir(a.bz)
     sn_out = a.sn_out or a.out.with_name("sn_water_biomes.json")
     manifest_out = a.manifest or a.out.with_name("manifest.json")
-    for p in (a.out, sn_out, manifest_out):
+    for p in (a.out, sn_out, manifest_out) + ((a.deploy / "bz_water_biomes.json",) if a.deploy else ()):
         for root in (sn_data.parent, bz_data.parent):
             if is_inside(p, root) and not is_inside(p, root / "BepInEx"):
                 die(f"refusing to write inside a game install: {p}")
@@ -579,7 +581,8 @@ def main() -> int:
               "coverage": coverage(sn_entries, sn_csv),
               **sn_res}
 
-    for p, doc in ((a.out, bz_doc), (sn_out, sn_doc)):
+    targets = [(a.out, bz_doc), (sn_out, sn_doc)] + ([(a.deploy / "bz_water_biomes.json", bz_doc)] if a.deploy else [])
+    for p, doc in targets:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
 

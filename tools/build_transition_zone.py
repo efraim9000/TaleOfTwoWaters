@@ -837,11 +837,11 @@ def merged_biome_map(sn_world: Path, bz_world: Path, z_blocks: int, bz_z_block: 
     return out, sw, height, f, header, sn_names + bz_names, start
 
 
-def load_palettes(plugin: Path):
-    tsv = plugin / "palette_Subnautica.tsv"
+def load_palettes(plugin: Path, tsv: Path | None = None):
+    tsv = tsv or plugin / "palette_Subnautica.tsv"
     pj = plugin / "data" / "bz_palette" / "palette.json"
     if not tsv.is_file():
-        die(f"{tsv} missing (the plugin writes it on the first SN start with the probe)")
+        die(f"{tsv} missing (run tools/extract_sn_palette.py --tsv, or pass --sn-palette)")
     if not pj.is_file():
         die(f"{pj} missing (run tools/extract_bz_palette.py)")
     sn = {}
@@ -1067,6 +1067,9 @@ def main() -> None:
     ap.add_argument("--sn", required=True, type=Path, help="Subnautica install (base game)")
     ap.add_argument("--bz", required=True, type=Path, help="Below Zero install (read-only)")
     ap.add_argument("--plugin", type=Path, help="plugin folder (default <SN>/BepInEx/plugins/TaleOfTwoWaters)")
+    ap.add_argument("--sn-palette", type=Path,
+                    help="SN palette TSV (id, name, ...; tools/extract_sn_palette.py --tsv or the plugin's live dump); "
+                         "default <plugin>/palette_Subnautica.tsv")
     ap.add_argument("--seed", type=int, default=4546)
     ap.add_argument("--jobs", type=int, default=max(1, min(16, (os.cpu_count() or 2) - 1)))
     ap.add_argument("--report", type=Path, default=REPO / "reports" / "transition")
@@ -1139,7 +1142,7 @@ def main() -> None:
         print(f"done in {time.time() - t_start:.0f} s")
         return
 
-    sn_names, bz_names, valid_sn, valid_bz = load_palettes(plugin)
+    sn_names, bz_names, valid_sn, valid_bz = load_palettes(plugin, a.sn_palette)
     pool_params = {"srcs": srcs, "grid": grid, "valid_sn": valid_sn, "valid_bz": valid_bz, "seed": a.seed}
 
     # ---------------------------------------------------------------- 1. existing terrain heights

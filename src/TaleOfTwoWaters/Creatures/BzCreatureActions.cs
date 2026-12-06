@@ -388,6 +388,11 @@ namespace TaleOfTwoWaters
         private const int WindSpeed = 1, Snow = 7, Hail = 9, Lightning = 10;
         private static FieldInfo _cur, _on, _loaded;
         private static bool _resolved, _broken;
+        // Called from creature action Evaluate (every creature, often): the reflected reads are done once per frame,
+        // not per call. BzWeather._cur is a static readonly array, so its reference is read once.
+        private static float[] _curArr;
+        private static int _flagsFrame = -1;
+        private static bool _flagsOn;
 
         private static float[] Params(Vector3 pos)
         {
@@ -402,10 +407,15 @@ namespace TaleOfTwoWaters
                     _loaded = AccessTools.Field(typeof(BzWeather), "_loaded");
                     if (_cur == null) { _broken = true; return null; }
                 }
-                if (_on != null && !(bool)_on.GetValue(null)) return null;
-                if (_loaded != null && !(bool)_loaded.GetValue(null)) return null;
+                int frame = Time.frameCount;
+                if (frame != _flagsFrame)
+                {
+                    _flagsOn = (_on == null || (bool)_on.GetValue(null)) && (_loaded == null || (bool)_loaded.GetValue(null));
+                    _flagsFrame = frame;
+                }
+                if (!_flagsOn) return null;
                 if (BzWeather.RegionBlend(pos) < 0.5f) return null;
-                var p = _cur.GetValue(null) as float[];
+                var p = _curArr ?? (_curArr = _cur.GetValue(null) as float[]);
                 return p != null && p.Length > Lightning ? p : null;
             }
             catch { _broken = true; return null; }
